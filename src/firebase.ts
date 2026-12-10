@@ -1,9 +1,16 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
+if (typeof window !== 'undefined' && window.location.hostname === 'complexemarhaba.github.io') {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider('6LehUkQuAAAAAPybTa1zwMjc4TM10PE4-1cXKABH'),
+    isTokenAutoRefreshEnabled: true,
+  });
+}
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
