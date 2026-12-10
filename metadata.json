@@ -1,0 +1,8 @@
+{
+  "name": "complexe marhaba",
+  "description": "موقع مطعم السُّفرة لعرض قائمة الطعام والوجبات والطلب الإلكتروني والدفع النقدي والإلكتروني مع لوحة إدارة متكاملة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
