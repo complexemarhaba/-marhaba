@@ -150,31 +150,6 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
-    function mealMatchesMenu(item) {
-      let meal = get(/databases/$(database)/documents/meals/$(item.mealId)).data;
-      return meal.price == item.price && meal.available == true;
-    }
-
-    function itemPricedOk(items, i) {
-      return i >= items.size() || (isValidOrderItem(items[i]) && mealMatchesMenu(items[i]));
-    }
-
-    function lineTotal(items, i) {
-      return i < items.size() ? items[i].price * items[i].quantity : 0;
-    }
-
-    function isPricedFromMenu(data) {
-      let items = data.items;
-      return items is list && items.size() >= 1 && items.size() <= 10
-        && itemPricedOk(items,0) && itemPricedOk(items,1) && itemPricedOk(items,2)
-        && itemPricedOk(items,3) && itemPricedOk(items,4) && itemPricedOk(items,5)
-        && itemPricedOk(items,6) && itemPricedOk(items,7) && itemPricedOk(items,8)
-        && itemPricedOk(items,9)
-        && data.subtotal == lineTotal(items,0) + lineTotal(items,1) + lineTotal(items,2)
-          + lineTotal(items,3) + lineTotal(items,4) + lineTotal(items,5)
-          + lineTotal(items,6) + lineTotal(items,7) + lineTotal(items,8) + lineTotal(items,9);
-    }
-
     function isValidNotification(data) {
       return data.keys().hasAll([
         'id', 'orderId', 'orderNumber', 'type', 'title', 'message',
@@ -360,11 +335,6 @@ service cloud.firestore {
           (
             isAdmin()
             && (incoming().status != 'cancelled' || existing().status == 'pending')
-            && (
-              incoming().paymentStatus == existing().paymentStatus ||
-              (existing().paymentMethod == 'cash' && incoming().paymentStatus == 'paid_cash') ||
-              (existing().paymentMethod == 'electronic' && incoming().paymentStatus == 'paid_electronic')
-            )
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])
             && (
               incoming().paymentStatus == existing().paymentStatus ||
