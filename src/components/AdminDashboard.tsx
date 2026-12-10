@@ -60,6 +60,7 @@ interface AdminDashboardProps {
   onDeleteCategory: (categoryId: string) => Promise<void>;
   onUpdateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
   onMarkCashPaid: (orderId: string) => Promise<void>;
+  onMarkElectronicPaid: (orderId: string) => Promise<void>;
   onMarkNotificationRead: (notificationId: string) => Promise<void>;
   onMarkAllNotificationsRead: () => Promise<void>;
   onDeleteNotification: (notificationId: string) => Promise<void>;
@@ -185,6 +186,7 @@ export function AdminDashboard({
   onDeleteCategory,
   onUpdateOrderStatus,
   onMarkCashPaid,
+  onMarkElectronicPaid,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
   onDeleteNotification,
@@ -1019,6 +1021,17 @@ export function AdminDashboard({
                               className="px-3 py-1.5 border border-[#B45309] text-[#B45309] text-xs font-semibold rounded-lg hover:bg-[#FBF6EA] cursor-pointer"
                             >
                               {t.admin.confirmCashPaid}
+                            </button>
+                          )}
+                        {order.paymentMethod === 'electronic' &&
+                          order.paymentStatus === 'pending_electronic' &&
+                          order.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => onMarkElectronicPaid(order.id)}
+                              className="px-3 py-1.5 border border-[#B45309] text-[#B45309] text-xs font-semibold rounded-lg hover:bg-[#FBF6EA] cursor-pointer"
+                            >
+                              {t.admin.confirmElectronicPaid}
                             </button>
                           )}
                         {order.status === 'pending' && (

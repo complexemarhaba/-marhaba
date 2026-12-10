@@ -131,7 +131,7 @@ service cloud.firestore {
       && data.deliveryAddress is string && data.deliveryAddress.size() >= 2 && data.deliveryAddress.size() <= 250
       && data.orderType is string && data.orderType in ['delivery', 'pickup']
       && data.paymentMethod is string && data.paymentMethod in ['cash', 'electronic']
-      && data.paymentStatus is string && data.paymentStatus in ['pending_cash', 'paid_electronic', 'paid_cash']
+      && data.paymentStatus is string && data.paymentStatus in ['pending_cash', 'pending_electronic', 'paid_electronic', 'paid_cash']
       && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 100))
       && data.status is string && data.status in ['pending', 'preparing', 'ready', 'delivered', 'cancelled']
       && data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && isValidOrderItem(data.items[0])
@@ -174,6 +174,35 @@ service cloud.firestore {
       && data.isRead is bool
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
+    }
+
+    // --- Server-side price verification (every line item, max 10 distinct meals) ---
+    // Each item must match the live menu price of an available meal, and the
+    // subtotal must equal the exact sum of price x quantity of all items.
+    function mealMatchesMenu(item) {
+      let meal = get(/databases/$(database)/documents/meals/$(item.mealId)).data;
+      return meal.price == item.price && meal.available == true;
+    }
+
+    function itemPricedOk(items, i) {
+      return i >= items.size() || (isValidOrderItem(items[i]) && mealMatchesMenu(items[i]));
+    }
+
+    function lineTotal(items, i) {
+      return i < items.size() ? items[i].price * items[i].quantity : 0;
+    }
+
+    function isPricedFromMenu(data) {
+      let items = data.items;
+      return items is list && items.size() >= 1 && items.size() <= 10
+        && itemPricedOk(items, 0) && itemPricedOk(items, 1) && itemPricedOk(items, 2)
+        && itemPricedOk(items, 3) && itemPricedOk(items, 4) && itemPricedOk(items, 5)
+        && itemPricedOk(items, 6) && itemPricedOk(items, 7) && itemPricedOk(items, 8)
+        && itemPricedOk(items, 9)
+        && data.subtotal == lineTotal(items, 0) + lineTotal(items, 1) + lineTotal(items, 2)
+          + lineTotal(items, 3) + lineTotal(items, 4) + lineTotal(items, 5)
+          + lineTotal(items, 6) + lineTotal(items, 7) + lineTotal(items, 8)
+          + lineTotal(items, 9);
     }
 
     function isValidTimeStr(t) {
@@ -285,15 +314,15 @@ service cloud.firestore {
         && incoming().id == orderId
         && incoming().customerId == request.auth.uid
         && incoming().status == 'pending'
+        // Customers can never mark their own order as paid: electronic payments
+        // stay pending until an admin confirms the money was received.
         && (
           (incoming().paymentMethod == 'cash' && incoming().paymentStatus == 'pending_cash') ||
-          (incoming().paymentMethod == 'electronic' && incoming().paymentStatus == 'paid_electronic')
+          (incoming().paymentMethod == 'electronic' && incoming().paymentStatus == 'pending_electronic')
         )
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && exists(/databases/$(database)/documents/meals/$(incoming().items[0].mealId))
-        && get(/databases/$(database)/documents/meals/$(incoming().items[0].mealId)).data.price == incoming().items[0].price
-        && get(/databases/$(database)/documents/meals/$(incoming().items[0].mealId)).data.available == true
+        && isPricedFromMenu(incoming())
         && existsAfter(/databases/$(database)/documents/notifications/$(orderId));
       allow update: if isVerifiedUser()
         && isValidId(orderId)
@@ -307,6 +336,11 @@ service cloud.firestore {
             isAdmin()
             && (incoming().status != 'cancelled' || existing().status == 'pending')
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])
+            && (
+              incoming().paymentStatus == existing().paymentStatus ||
+              (existing().paymentMethod == 'cash' && incoming().paymentStatus == 'paid_cash') ||
+              (existing().paymentMethod == 'electronic' && incoming().paymentStatus == 'paid_electronic')
+            )
           ) ||
           (
             existing().customerId == request.auth.uid

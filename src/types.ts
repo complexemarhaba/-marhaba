@@ -27,7 +27,7 @@ export interface MenuCategory {
 
 export type OrderType = 'delivery' | 'pickup';
 export type PaymentMethod = 'cash' | 'electronic';
-export type PaymentStatus = 'pending_cash' | 'paid_electronic' | 'paid_cash';
+export type PaymentStatus = 'pending_cash' | 'pending_electronic' | 'paid_electronic' | 'paid_cash';
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
 
 export interface Meal {
@@ -174,7 +174,7 @@ export const VALIDATION_LIMITS = {
   ADDRESS_MIN: 2,
   ADDRESS_MAX: 250,
   NOTES_MAX: 300,
-  MAX_ORDER_ITEMS: 30,
+  MAX_ORDER_ITEMS: 10, // must match isPricedFromMenu in firestore.rules
   MAX_ITEM_QTY: 50,
   HOURS_NOTE_MAX: 150,
   TIME_PATTERN: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
@@ -209,6 +209,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   pending_cash: 'بانتظار الدفع النقدي',
+  pending_electronic: 'دفع إلكتروني بانتظار تأكيد المطعم',
   paid_electronic: 'مدفوع إلكترونياً',
   paid_cash: 'تم التحصيل نقداً',
 };

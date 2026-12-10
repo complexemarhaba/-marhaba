@@ -170,4 +170,29 @@ export const dirtyDozenCases: DirtyDozenCase[] = [
     payload: { whatsappPhone: 'javascript:alert(1)' },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    id: 19,
+    name: 'Customer self-marking an electronic order as paid on create',
+    collection: 'orders',
+    operation: 'create',
+    actor: { uid: 'cust_1', email: 'cust@example.com', emailVerified: true },
+    payload: { customerId: 'cust_1', status: 'pending', paymentMethod: 'electronic', paymentStatus: 'paid_electronic' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 20,
+    name: 'Underpriced second item in a multi-item order',
+    collection: 'orders',
+    operation: 'create',
+    actor: { uid: 'cust_1', email: 'cust@example.com', emailVerified: true },
+    payload: {
+      customerId: 'cust_1',
+      status: 'pending',
+      items: [
+        { mealId: 'meal_a', name: 'A', price: 3000, quantity: 1 },
+        { mealId: 'meal_b', name: 'B', price: 1, quantity: 10 },
+      ],
+    },
+    expected: 'PERMISSION_DENIED',
+  },
 ];

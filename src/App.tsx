@@ -636,7 +636,7 @@ function RestaurantApp() {
     const total = subtotal + deliveryFee;
 
     const paymentStatus =
-      input.paymentMethod === 'electronic' ? 'paid_electronic' : 'pending_cash';
+      input.paymentMethod === 'electronic' ? 'pending_electronic' : 'pending_cash';
 
     const orderPayload: Record<string, unknown> = {
       id: orderId,
@@ -848,6 +848,17 @@ function RestaurantApp() {
     try {
       await updateDoc(doc(db, 'orders', orderId), {
         paymentStatus: 'paid_cash',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+    }
+  };
+
+  const handleMarkElectronicPaid = async (orderId: string) => {
+    try {
+      await updateDoc(doc(db, 'orders', orderId), {
+        paymentStatus: 'paid_electronic',
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
@@ -1117,6 +1128,7 @@ function RestaurantApp() {
               onDeleteCategory={handleDeleteCategory}
               onUpdateOrderStatus={handleUpdateOrderStatus}
               onMarkCashPaid={handleMarkCashPaid}
+              onMarkElectronicPaid={handleMarkElectronicPaid}
               onMarkNotificationRead={handleMarkNotificationRead}
               onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
               onDeleteNotification={handleDeleteNotification}

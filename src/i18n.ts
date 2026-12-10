@@ -179,6 +179,7 @@ export interface Translations {
     markReady: string;
     markDelivered: string;
     confirmCashPaid: string;
+    confirmElectronicPaid: string;
     cancelOrder: string;
     mealsTitle: string;
     mealsSubtitle: string;
@@ -432,7 +433,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       deliveryFee: 'رسوم التوصيل',
       total: 'الإجمالي النهائي',
       submitting: 'جاري تأكيد الطلب...',
-      payElectronicBtn: 'ادفع إلكترونياً وأكّد الطلب',
+      payElectronicBtn: 'أرسل الطلب — دفع إلكتروني',
       confirmCashBtn: 'تأكيد الطلب — دفع نقدي',
       errors: {
         emptyCart: 'السلة فارغة حالياً.',
@@ -517,6 +518,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       markReady: 'جاهز للاستلام',
       markDelivered: 'تأكيد التوصيل',
       confirmCashPaid: 'تأكيد التحصيل نقداً',
+      confirmElectronicPaid: 'تأكيد استلام الدفع الإلكتروني',
       cancelOrder: 'إلغاء الطلب',
       mealsTitle: 'إدارة الوجبات وتعديل الأسعار',
       mealsSubtitle: 'إضافة وجبات، تعديل الأسعار فورياً، تغيير التوفر، أو حذف الوجبات',
@@ -705,7 +707,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     paymentStatuses: {
       pending_cash: 'بانتظار الدفع النقدي',
-      paid_electronic: 'مدفوع إلكترونياً',
+      pending_electronic: 'دفع إلكتروني بانتظار تأكيد المطعم',
+      paid_electronic: 'مدفوع إلكترونياً (مؤكَّد)',
       paid_cash: 'تم التحصيل نقداً',
     },
     imagePresets: {
@@ -816,7 +819,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       deliveryFee: 'Frais de livraison',
       total: 'Total TTC',
       submitting: 'Confirmation en cours...',
-      payElectronicBtn: 'Payer et confirmer',
+      payElectronicBtn: 'Envoyer la commande (paiement électronique)',
       confirmCashBtn: 'Confirmer (Paiement espèces)',
       errors: {
         emptyCart: 'Votre panier est actuellement vide.',
@@ -901,6 +904,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       markReady: 'Prêt pour retrait',
       markDelivered: 'Marquer livrée',
       confirmCashPaid: 'Encaissement espèces reçu',
+      confirmElectronicPaid: 'Paiement électronique reçu',
       cancelOrder: 'Annuler',
       mealsTitle: 'Gestion du menu & des prix',
       mealsSubtitle: 'Ajoutez des plats, modifiez les prix en direct, gérez le stock ou supprimez',
@@ -1089,7 +1093,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     paymentStatuses: {
       pending_cash: 'Paiement espèces en attente',
-      paid_electronic: 'Payé par voie électronique',
+      pending_electronic: 'Paiement électronique en attente de confirmation',
+      paid_electronic: 'Payé par voie électronique (confirmé)',
       paid_cash: 'Encaissé en espèces',
     },
     imagePresets: {
@@ -1200,7 +1205,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       deliveryFee: 'Delivery Fee',
       total: 'Total',
       submitting: 'Confirming order...',
-      payElectronicBtn: 'Pay & Confirm Order',
+      payElectronicBtn: 'Send Order — Electronic Payment',
       confirmCashBtn: 'Confirm Order — Cash',
       errors: {
         emptyCart: 'Your cart is currently empty.',
@@ -1285,6 +1290,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       markReady: 'Ready for Pickup',
       markDelivered: 'Mark Delivered',
       confirmCashPaid: 'Confirm Cash Collected',
+      confirmElectronicPaid: 'Confirm Electronic Payment Received',
       cancelOrder: 'Cancel Order',
       mealsTitle: 'Menu & Price Management',
       mealsSubtitle: 'Add dishes, adjust prices inline, toggle availability, or delete items',
@@ -1473,7 +1479,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     paymentStatuses: {
       pending_cash: 'Awaiting cash payment',
-      paid_electronic: 'Paid electronically',
+      pending_electronic: 'Electronic payment awaiting confirmation',
+      paid_electronic: 'Paid electronically (confirmed)',
       paid_cash: 'Cash collected',
     },
     imagePresets: {
