@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Utensils } from 'lucide-react';
+import { assetUrl } from '../utils/assetUrl';
 
 interface MealArtworkProps {
   imageKey: string;
@@ -107,7 +108,7 @@ export function MealArtwork({ imageKey, alt, className = '' }: MealArtworkProps)
 
   return (
     <img
-      src={safeSrc}
+      src={assetUrl(safeSrc)}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setImgError(true)}

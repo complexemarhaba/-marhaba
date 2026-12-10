@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves the site under /<repo>/; the deploy workflow sets
+    // VITE_BASE=/-marhaba/. Locally and in AI Studio it stays at the root.
+    base: process.env.VITE_BASE || '/',
     plugins: [
       react(),
       tailwindcss(),

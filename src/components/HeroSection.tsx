@@ -1,5 +1,6 @@
 import { LogIn, ArrowDown } from 'lucide-react';
 import { HERO_IMAGE_PATH, INITIAL_MEALS_SEED } from '../data/initialMeals';
+import { assetUrl } from '../utils/assetUrl';
 import { getCategoryLabel, getLocalizedMealText, TRANSLATIONS, type Language } from '../i18n';
 import { MealArtwork } from './MealArtwork';
 
@@ -81,7 +82,7 @@ export function HeroSection({
 
         <div className="lg:col-span-7 rounded-xl overflow-hidden border border-[#E5D7B8] bg-white flex items-center justify-center p-2 min-h-[240px] lg:min-h-[380px]">
           <img
-            src={HERO_IMAGE_PATH}
+            src={assetUrl(HERO_IMAGE_PATH)}
             alt={t.hero.altImage}
             referrerPolicy="no-referrer"
             className="w-full h-full object-contain rounded-lg"
