@@ -177,11 +177,11 @@ service cloud.firestore {
     }
 
     // --- Server-side price verification (every line item, max 10 distinct meals) ---
-    // Each item must match the live menu price of an available meal, and the
+    // Each item must match the live menu name and price of an available meal, and the
     // subtotal must equal the exact sum of price x quantity of all items.
     function mealMatchesMenu(item) {
       let meal = get(/databases/$(database)/documents/meals/$(item.mealId)).data;
-      return meal.price == item.price && meal.available == true;
+      return meal.name == item.name && meal.price == item.price && meal.available == true;
     }
 
     function itemPricedOk(items, i) {

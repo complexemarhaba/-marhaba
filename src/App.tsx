@@ -36,7 +36,7 @@ import {
   OperationType,
 } from './firebase';
 import { INITIAL_MEALS_SEED, LEGACY_SAMPLE_MEAL_IDS } from './data/initialMeals';
-import { getLocalizedMealText, TRANSLATIONS, type Language } from './i18n';
+import { TRANSLATIONS, type Language } from './i18n';
 import type {
   AdminNotification,
   CartItem,
@@ -619,10 +619,10 @@ function RestaurantApp() {
     const orderItems = cart.slice(0, VALIDATION_LIMITS.MAX_ORDER_ITEMS).map((item) => {
       const liveMeal = meals.find((m) => m.id === item.meal.id);
       const unitPrice = liveMeal ? liveMeal.price : item.meal.price;
-      const localized = getLocalizedMealText(item.meal.id, item.meal.name, '', lang);
       return {
         mealId: item.meal.id,
-        name: localized.name.slice(0, VALIDATION_LIMITS.NAME_MAX),
+        // Must equal the live menu name: firestore.rules (mealMatchesMenu) rejects any other value.
+        name: liveMeal ? liveMeal.name : item.meal.name,
         price: unitPrice,
         quantity: Math.round(item.quantity),
         imageKey: item.meal.imageKey.startsWith('data:')
