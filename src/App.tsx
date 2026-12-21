@@ -621,7 +621,7 @@ function RestaurantApp() {
       const unitPrice = liveMeal ? liveMeal.price : item.meal.price;
       return {
         mealId: item.meal.id,
-        // Must equal the live menu name: firestore.rules (mealMatchesMenu) rejects any other value.
+        // Must equal the live menu name: firestore.rules (menuPrice) rejects any other value.
         name: liveMeal ? liveMeal.name : item.meal.name,
         price: unitPrice,
         quantity: Math.round(item.quantity),
