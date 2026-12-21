@@ -29,6 +29,10 @@ export function normalizeWhatsappDigits(phone?: string): string {
   if (digits.startsWith('00')) {
     digits = digits.slice(2);
   }
+  // Senegalese mobile typed without the country code (e.g. 77 123 45 67)
+  if (/^7\d{8}$/.test(digits)) {
+    digits = `221${digits}`;
+  }
   if (digits.length < 7 || digits.length > 15) {
     return '';
   }

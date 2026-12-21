@@ -17,6 +17,8 @@ import {
   Tag,
   Clock,
   MessageCircle,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { IMAGE_PRESET_OPTIONS } from '../data/initialMeals';
 import type {
@@ -49,6 +51,9 @@ interface AdminDashboardProps {
   notifications: AdminNotification[];
   workingHours: WorkingHoursSettings;
   adminEmail: string;
+  soundReady: boolean;
+  onEnableSound: () => void;
+  openOrdersSignal: number;
   onCreateMeal: (meal: Omit<Meal, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   onUpdateMeal: (
     mealId: string,
@@ -178,6 +183,9 @@ export function AdminDashboard({
   notifications,
   workingHours,
   adminEmail,
+  soundReady,
+  onEnableSound,
+  openOrdersSignal,
   onCreateMeal,
   onUpdateMeal,
   onDeleteMeal,
@@ -248,6 +256,13 @@ export function AdminDashboard({
       setHoursSchedule(workingHours.schedule);
     }
   }, [workingHours, hoursDirty]);
+
+  useEffect(() => {
+    if (openOrdersSignal > 0) {
+      setActiveTab('orders');
+      setOrderFilter('all');
+    }
+  }, [openOrdersSignal]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
@@ -603,6 +618,24 @@ export function AdminDashboard({
             <p className="text-xs text-[#57534E] mt-0.5 truncate">{adminEmail}</p>
           </div>
 
+          <button
+            type="button"
+            onClick={onEnableSound}
+            disabled={soundReady}
+            className={`w-full px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-2 text-start ${
+              soundReady
+                ? 'border-[#E5D7B8] text-[#15803D]'
+                : 'border-[#C99728] bg-[#FBF6EA] text-[#991B1B] cursor-pointer'
+            }`}
+          >
+            {soundReady ? (
+              <Volume2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <VolumeX className="w-4 h-4 shrink-0" />
+            )}
+            <span>{soundReady ? t.admin.soundOn : t.admin.soundOff}</span>
+          </button>
+
           <nav className="space-y-1">
             <button
               type="button"
@@ -876,7 +909,10 @@ export function AdminDashboard({
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => setActiveTab('orders')}
+                          onClick={() => {
+                            if (!notif.isRead) void onMarkNotificationRead(notif.id);
+                            setActiveTab('orders');
+                          }}
                           className="px-3 py-1.5 bg-[#991B1B] text-white text-xs font-semibold rounded-lg hover:bg-[#7F1D1D] cursor-pointer whitespace-nowrap"
                         >
                           {t.admin.viewOrderBtn}
