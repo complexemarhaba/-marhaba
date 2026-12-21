@@ -66,29 +66,18 @@ import { OrdersAndAccountView } from './components/OrdersAndAccountView';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AuthModal } from './components/AuthModal';
 import { sanitizeWhatsappPhoneInput, type WhatsappOrderSummary } from './utils/whatsapp';
+import {
+  installSoundUnlock,
+  isSoundReady,
+  onSoundReadyChange,
+  playNewOrderSound,
+  playStatusSound,
+  unlockSound,
+} from './utils/alerts';
 
-function playNotificationChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(660, ctx.currentTime);
-    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.36);
-  } catch {
-    // Audio playback ignored if blocked by browser autoplay policy
-  }
-}
+const NEW_ORDER_REPEAT_MS = 6000;
+
+type StatusToast = { orderId: string; orderNumber: string; status: OrderStatus; orderType: OrderType };
 
 const LANGUAGE_OPTIONS: { code: Language; label: string }[] = [
   { code: 'ar', label: 'العربية' },
@@ -161,6 +150,10 @@ function RestaurantApp() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [liveToast, setLiveToast] = useState<AdminNotification | null>(null);
+  const [alertIds, setAlertIds] = useState<string[]>([]);
+  const [soundReady, setSoundReady] = useState(isSoundReady);
+  const [openOrdersSignal, setOpenOrdersSignal] = useState(0);
+  const [statusToast, setStatusToast] = useState<StatusToast | null>(null);
   const [workingHours, setWorkingHours] = useState<WorkingHoursSettings>(DEFAULT_WORKING_HOURS);
 
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -169,6 +162,16 @@ function RestaurantApp() {
   const seededOnceRef = useRef(false);
   const knownNotificationIdsRef = useRef<Set<string>>(new Set());
   const initialNotifLoadRef = useRef(true);
+  const selfCancelledIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const removeUnlock = installSoundUnlock();
+    const removeListener = onSoundReadyChange(setSoundReady);
+    return () => {
+      removeUnlock();
+      removeListener();
+    };
+  }, []);
 
   useEffect(() => {
     const syncRoute = () => {
@@ -399,6 +402,8 @@ function RestaurantApp() {
   useEffect(() => {
     if (!authReady || !user || !isEmailVerified || !isAdmin) {
       setNotifications([]);
+      setLiveToast(null);
+      setAlertIds([]);
       initialNotifLoadRef.current = true;
       knownNotificationIdsRef.current.clear();
       return;
@@ -417,13 +422,13 @@ function RestaurantApp() {
           list.forEach((n) => knownNotificationIdsRef.current.add(n.id));
           initialNotifLoadRef.current = false;
         } else {
-          const newlyAdded = list.find(
+          const newlyAdded = list.filter(
             (n) => !n.isRead && !knownNotificationIdsRef.current.has(n.id),
           );
           list.forEach((n) => knownNotificationIdsRef.current.add(n.id));
-          if (newlyAdded) {
-            setLiveToast(newlyAdded);
-            playNotificationChime();
+          if (newlyAdded.length > 0) {
+            setLiveToast(newlyAdded[0]);
+            setAlertIds((prev) => [...prev, ...newlyAdded.map((n) => n.id)]);
           }
         }
       },
@@ -434,6 +439,65 @@ function RestaurantApp() {
 
     return () => unsub();
   }, [authReady, user, isEmailVerified, isAdmin]);
+
+  // 5b. Repeat the new-order sound until each new order is opened, handled or silenced
+  const hasUnseenNewOrder = alertIds.some((id) => {
+    const notif = notifications.find((n) => n.id === id);
+    if (!notif || notif.isRead) return false;
+    const order = orders.find((o) => o.id === notif.orderId);
+    return !order || order.status === 'pending';
+  });
+  const shouldRing = isAdminPortal && isAdmin && hasUnseenNewOrder;
+
+  useEffect(() => {
+    if (!shouldRing || !soundReady) return;
+    playNewOrderSound();
+    const timer = window.setInterval(playNewOrderSound, NEW_ORDER_REPEAT_MS);
+    return () => window.clearInterval(timer);
+  }, [shouldRing, soundReady]);
+
+  // 5c. Tell the customer when the restaurant changes an order's status. The last seen
+  // statuses are kept on the device, so a change made while the site was closed is
+  // shown on the next visit.
+  useEffect(() => {
+    if (!user || loadingOrders || isAdminPortal) return;
+    const ownOrders = orders.filter((o) => o.customerId === user.uid);
+    if (ownOrders.length === 0) return;
+
+    const storageKey = `marhaba_order_status_${user.uid}`;
+    let seen: Record<string, OrderStatus> = {};
+    try {
+      seen = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+    } catch {
+      // Ignore unreadable storage
+    }
+
+    const changed = ownOrders.find(
+      (o) =>
+        seen[o.id] &&
+        seen[o.id] !== o.status &&
+        !(o.status === 'cancelled' && selfCancelledIdsRef.current.has(o.id)),
+    );
+
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(Object.fromEntries(ownOrders.map((o) => [o.id, o.status]))),
+      );
+    } catch {
+      // Ignore storage write errors
+    }
+
+    if (changed) {
+      setStatusToast({
+        orderId: changed.id,
+        orderNumber: changed.orderNumber,
+        status: changed.status,
+        orderType: changed.orderType,
+      });
+      playStatusSound();
+    }
+  }, [orders, loadingOrders, user, isAdminPortal]);
 
   // 6. Real-time Restaurant Working Hours Listener (verified users only)
   useEffect(() => {
@@ -717,12 +781,14 @@ function RestaurantApp() {
     if (!user || !isEmailVerified) return;
     const target = orders.find((o) => o.id === orderId);
     if (target && target.status !== 'pending') return;
+    selfCancelledIdsRef.current.add(orderId);
     try {
       await updateDoc(doc(db, 'orders', orderId), {
         status: 'cancelled',
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
+      selfCancelledIdsRef.current.delete(orderId);
       handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
     }
   };
@@ -1020,8 +1086,8 @@ function RestaurantApp() {
         </header>
 
         {/* Real-time Admin Toast Notification (only inside Admin Portal) */}
-        {isAdmin && liveToast && (
-          <div className="fixed bottom-5 start-5 z-50 max-w-sm w-full bg-[#18181B] text-white border border-[#C99728] rounded-xl p-4 shadow-lg flex items-start gap-3">
+        {isAdmin && liveToast && hasUnseenNewOrder && (
+          <div className="fixed bottom-5 inset-x-4 sm:inset-x-auto sm:start-5 z-50 sm:max-w-sm sm:w-full bg-[#18181B] text-white border border-[#C99728] rounded-xl p-4 shadow-lg flex items-start gap-3">
             <div className="w-9 h-9 rounded-lg bg-[#991B1B] border border-[#C99728]/50 flex items-center justify-center shrink-0">
               <Bell className="w-4 h-4 text-[#FDE68A]" />
             </div>
@@ -1032,12 +1098,27 @@ function RestaurantApp() {
                 <span className="text-xs font-mono tabular-nums text-[#FDE68A]">
                   {liveToast.total} {t.currency}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleMarkNotificationRead(liveToast.id);
+                    setLiveToast(null);
+                    setAlertIds([]);
+                    setOpenOrdersSignal((n) => n + 1);
+                  }}
+                  className="px-3 py-1.5 bg-[#991B1B] text-white text-xs font-semibold rounded-lg hover:bg-[#7F1D1D] cursor-pointer"
+                >
+                  {t.admin.viewOrderBtn}
+                </button>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => setLiveToast(null)}
-              aria-label={t.admin.cancelBtn}
+              onClick={() => {
+                setLiveToast(null);
+                setAlertIds([]);
+              }}
+              aria-label={t.toast.stopSound}
               className="text-stone-400 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -1113,6 +1194,11 @@ function RestaurantApp() {
             </div>
           ) : (
             <AdminDashboard
+              soundReady={soundReady}
+              onEnableSound={() => {
+                unlockSound();
+              }}
+              openOrdersSignal={openOrdersSignal}
               lang={lang}
               meals={meals}
               categories={categories}
@@ -1326,6 +1412,46 @@ function RestaurantApp() {
           </div>
         </div>
       </footer>
+
+      {statusToast && (
+        <div
+          role="status"
+          className="fixed bottom-5 inset-x-4 sm:inset-x-auto sm:start-5 z-50 sm:max-w-sm sm:w-full bg-[#18181B] text-white border border-[#C99728] rounded-xl p-4 shadow-lg flex items-start gap-3"
+        >
+          <div className="w-9 h-9 rounded-lg bg-[#991B1B] border border-[#C99728]/50 flex items-center justify-center shrink-0">
+            <Bell className="w-4 h-4 text-[#FDE68A]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-bold">
+              {statusToast.status === 'ready' && statusToast.orderType === 'delivery'
+                ? t.toast.readyForDelivery
+                : t.toast.orderStatus[statusToast.status]}
+            </div>
+            <div className="text-xs text-stone-300 mt-0.5 font-mono tabular-nums">
+              {statusToast.orderNumber}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusToast(null);
+                setIsCartOpen(false);
+                handleNavigate('orders');
+              }}
+              className="mt-2 px-3 py-1.5 bg-[#991B1B] text-white text-xs font-semibold rounded-lg hover:bg-[#7F1D1D] cursor-pointer"
+            >
+              {t.nav.orders}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusToast(null)}
+            aria-label={t.toast.dismiss}
+            className="text-stone-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       <CartCheckoutDrawer
         lang={lang}

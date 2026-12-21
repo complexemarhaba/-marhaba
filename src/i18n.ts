@@ -263,6 +263,8 @@ export interface Translations {
     whatsappPhoneHint: string;
     whatsappInvalidPhone: string;
     whatsappCustomerBtn: string;
+    soundOn: string;
+    soundOff: string;
     whatsappMissingBanner: string;
     whatsappConfigureBtn: string;
     errors: {
@@ -277,6 +279,10 @@ export interface Translations {
   toast: {
     openDashboard: string;
     newOrderTitlePrefix: string;
+    stopSound: string;
+    dismiss: string;
+    readyForDelivery: string;
+    orderStatus: Record<OrderStatus, string>;
   };
   footer: {
     rights: string;
@@ -602,6 +608,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       whatsappPhoneHint: 'عند إتمام أي طلب، يظهر للزبون زر لإرسال تفاصيل الطلب مباشرة إلى هذا الرقم.',
       whatsappInvalidPhone: 'يرجى إدخال رقم واتساب صحيح (مثال: +221771234567) أو تركه فارغاً.',
       whatsappCustomerBtn: 'مراسلة عبر واتساب',
+      soundOn: 'صوت التنبيهات مفعّل',
+      soundOff: 'اضغط لتفعيل صوت الطلبات الجديدة',
       whatsappMissingBanner: 'لم يتم تعيين رقم واتساب المطعم بعد لتلقي نسخ الطلبات عبر واتساب.',
       whatsappConfigureBtn: 'إعداد رقم الواتساب',
       errors: {
@@ -616,6 +624,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toast: {
       openDashboard: 'فتح لوحة الإدارة',
       newOrderTitlePrefix: 'طلب جديد من',
+      stopSound: 'إيقاف الصوت',
+      dismiss: 'إغلاق',
+      readyForDelivery: 'طلبك جاهز وسيصلك قريباً',
+      orderStatus: {
+        pending: 'عاد طلبك إلى الانتظار',
+        preparing: 'تم قبول طلبك وهو قيد التحضير',
+        ready: 'طلبك جاهز للاستلام',
+        delivered: 'تم تسليم طلبك، بالهناء والشفاء',
+        cancelled: 'تم إلغاء طلبك',
+      },
     },
     footer: {
       rights: 'complexe marhaba — جميع الحقوق محفوظة ©',
@@ -988,6 +1006,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       whatsappPhoneHint: 'Après chaque commande, un bouton permet au client d’envoyer les détails directement sur ce numéro WhatsApp.',
       whatsappInvalidPhone: 'Veuillez saisir un numéro WhatsApp valide (ex : +221771234567) ou laisser vide.',
       whatsappCustomerBtn: 'Contacter sur WhatsApp',
+      soundOn: 'Son des alertes activé',
+      soundOff: 'Appuyez pour activer le son des commandes',
       whatsappMissingBanner: 'Aucun numéro WhatsApp n’est configuré pour recevoir les commandes.',
       whatsappConfigureBtn: 'Configurer WhatsApp',
       errors: {
@@ -1002,6 +1022,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toast: {
       openDashboard: 'Ouvrir l’administration',
       newOrderTitlePrefix: 'Nouvelle commande de',
+      stopSound: 'Couper le son',
+      dismiss: 'Fermer',
+      readyForDelivery: 'Votre commande est prête et arrive bientôt',
+      orderStatus: {
+        pending: 'Votre commande est de nouveau en attente',
+        preparing: 'Votre commande est acceptée et en préparation',
+        ready: 'Votre commande est prête à être retirée',
+        delivered: 'Votre commande a été remise, bon appétit',
+        cancelled: 'Votre commande a été annulée',
+      },
     },
     footer: {
       rights: 'complexe marhaba — Tous droits réservés ©',
@@ -1374,6 +1404,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       whatsappPhoneHint: 'After checkout, customers get a direct button to send their full order summary to this WhatsApp number.',
       whatsappInvalidPhone: 'Please enter a valid WhatsApp phone number (e.g. +221771234567) or leave empty.',
       whatsappCustomerBtn: 'Message on WhatsApp',
+      soundOn: 'Alert sound is on',
+      soundOff: 'Tap to turn on new order sound',
       whatsappMissingBanner: 'No restaurant WhatsApp number is configured yet for order forwarding.',
       whatsappConfigureBtn: 'Set WhatsApp Number',
       errors: {
@@ -1388,6 +1420,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toast: {
       openDashboard: 'Open Admin Panel',
       newOrderTitlePrefix: 'New order from',
+      stopSound: 'Stop sound',
+      dismiss: 'Close',
+      readyForDelivery: 'Your order is ready and on its way soon',
+      orderStatus: {
+        pending: 'Your order is pending again',
+        preparing: 'Your order was accepted and is being prepared',
+        ready: 'Your order is ready for pickup',
+        delivered: 'Your order was handed over, enjoy',
+        cancelled: 'Your order was cancelled',
+      },
     },
     footer: {
       rights: 'complexe marhaba — All rights reserved ©',
