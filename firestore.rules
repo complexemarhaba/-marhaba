@@ -176,33 +176,65 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
-    // --- Server-side price verification (every line item, max 10 distinct meals) ---
+    // --- New order validation (server-side price verification, max 8 distinct meals) ---
+    // Firestore stops at 1000 evaluated expressions per request, so these checks are
+    // deliberately compact: matches() covers type and length in one call.
     // Each item must match the live menu name and price of an available meal, and the
     // subtotal must equal the exact sum of price x quantity of all items.
-    function mealMatchesMenu(item) {
+    // Returns the line's price; null (which makes the sum fail) if the item is invalid.
+    function menuPrice(item) {
       let meal = get(/databases/$(database)/documents/meals/$(item.mealId)).data;
-      return meal.name == item.name && meal.price == item.price && meal.available == true;
-    }
-
-    function itemPricedOk(items, i) {
-      return i >= items.size() || (isValidOrderItem(items[i]) && mealMatchesMenu(items[i]));
+      return item == {
+          'mealId': meal.id, 'name': meal.name, 'price': meal.price,
+          'quantity': item.quantity, 'imageKey': item.imageKey
+        }
+        && meal.available
+        && item.quantity is int && item.quantity >= 1 && item.quantity <= 50
+        && item.imageKey.matches('^(?s:.{0,300})$')
+        ? meal.price * item.quantity : null;
     }
 
     function lineTotal(items, i) {
-      return i < items.size() ? items[i].price * items[i].quantity : 0;
+      return i < items.size() ? menuPrice(items[i]) : 0;
     }
 
-    function isPricedFromMenu(data) {
-      let items = data.items;
-      return items is list && items.size() >= 1 && items.size() <= 10
-        && itemPricedOk(items, 0) && itemPricedOk(items, 1) && itemPricedOk(items, 2)
-        && itemPricedOk(items, 3) && itemPricedOk(items, 4) && itemPricedOk(items, 5)
-        && itemPricedOk(items, 6) && itemPricedOk(items, 7) && itemPricedOk(items, 8)
-        && itemPricedOk(items, 9)
-        && data.subtotal == lineTotal(items, 0) + lineTotal(items, 1) + lineTotal(items, 2)
-          + lineTotal(items, 3) + lineTotal(items, 4) + lineTotal(items, 5)
-          + lineTotal(items, 6) + lineTotal(items, 7) + lineTotal(items, 8)
-          + lineTotal(items, 9);
+    function menuSubtotal(items) {
+      return lineTotal(items, 0) + lineTotal(items, 1) + lineTotal(items, 2)
+        + lineTotal(items, 3) + lineTotal(items, 4) + lineTotal(items, 5)
+        + lineTotal(items, 6) + lineTotal(items, 7);
+    }
+
+    function isValidNewOrder(data) {
+      return data.keys().hasOnly([
+        'id', 'orderNumber', 'customerId', 'customerName', 'customerEmail',
+        'customerPhone', 'deliveryAddress', 'orderType', 'paymentMethod',
+        'paymentStatus', 'paymentReference', 'status', 'items', 'subtotal',
+        'deliveryFee', 'total', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.orderNumber.matches('^(?s:.{3,32})$')
+      && data.customerName.matches('^(?s:.{1,100})$')
+      && data.customerEmail.matches('^(?s:.{3,200})$')
+      && data.customerPhone.matches('^(?s:.{5,30})$')
+      && data.deliveryAddress.matches('^(?s:.{2,250})$')
+      && data.get('paymentReference', '').matches('^(?s:.{0,100})$')
+      && data.get('notes', '').matches('^(?s:.{0,300})$')
+      && data.status == 'pending'
+      // Customers can never mark their own order as paid: electronic payments
+      // stay pending until an admin confirms the money was received.
+      && (
+        (data.paymentMethod == 'cash' && data.paymentStatus == 'pending_cash') ||
+        (data.paymentMethod == 'electronic' && data.paymentStatus == 'pending_electronic')
+      )
+      && (
+        (data.orderType == 'pickup' && data.deliveryFee == 0) ||
+        (data.orderType == 'delivery' && data.deliveryFee == 1500)
+      )
+      && data.items is list && data.items.size() >= 1 && data.items.size() <= 8
+      && data.subtotal == menuSubtotal(data.items)
+      && data.subtotal <= 5000000
+      && data.total == data.subtotal + data.deliveryFee
+      && data.createdAt == request.time
+      && data.updatedAt == request.time;
     }
 
     function isValidTimeStr(t) {
@@ -310,19 +342,9 @@ service cloud.firestore {
       allow list: if isVerifiedUser() && (resource.data.customerId == request.auth.uid || isBootstrapAdmin());
       allow create: if isVerifiedUser()
         && isValidId(orderId)
-        && isValidOrder(incoming())
         && incoming().id == orderId
         && incoming().customerId == request.auth.uid
-        && incoming().status == 'pending'
-        // Customers can never mark their own order as paid: electronic payments
-        // stay pending until an admin confirms the money was received.
-        && (
-          (incoming().paymentMethod == 'cash' && incoming().paymentStatus == 'pending_cash') ||
-          (incoming().paymentMethod == 'electronic' && incoming().paymentStatus == 'pending_electronic')
-        )
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
-        && isPricedFromMenu(incoming())
+        && isValidNewOrder(incoming())
         && existsAfter(/databases/$(database)/documents/notifications/$(orderId));
       allow update: if isVerifiedUser()
         && isValidId(orderId)

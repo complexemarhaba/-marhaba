@@ -174,7 +174,7 @@ export const VALIDATION_LIMITS = {
   ADDRESS_MIN: 2,
   ADDRESS_MAX: 250,
   NOTES_MAX: 300,
-  MAX_ORDER_ITEMS: 10, // must match isPricedFromMenu in firestore.rules
+  MAX_ORDER_ITEMS: 8, // must match isValidNewOrder in firestore.rules
   MAX_ITEM_QTY: 50,
   HOURS_NOTE_MAX: 150,
   TIME_PATTERN: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
